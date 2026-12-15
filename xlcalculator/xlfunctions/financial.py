@@ -1,11 +1,26 @@
 
-from typing import Tuple
-
 import pandas as pd
 import numpy_financial as npf
 from scipy.optimize import newton
 
 from . import xl, xlerrors, func_xltypes
+
+
+def _cash_flows(values):
+    # Keep argument boundaries until we know which values came from ranges.
+    for value in values:
+        if isinstance(value, (func_xltypes.Array, list, tuple)):
+            for cell in func_xltypes.Array.cast(value).flat:
+                if isinstance(cell, xlerrors.ExcelError):
+                    raise cell
+                if func_xltypes.Number.is_type(cell):
+                    yield float(cell)
+        else:
+            try:
+                yield float(func_xltypes.Number.cast(value))
+            except xlerrors.ExcelError:
+                # Match the previous tuple validator for scalar arguments.
+                continue
 
 
 @xl.register()
@@ -21,14 +36,14 @@ def IRR(
     """
     # `guess` is not used, but unnecessary, since it is a pure perforamnce
     # optimization.
-    return npf.irr(xl.flatten(values))
+    return npf.irr(list(_cash_flows([values])))
 
 
 @xl.register()
 @xl.validate_args
 def NPV(
         rate: func_xltypes.XlNumber,
-        *values: Tuple[func_xltypes.XlNumber],
+        *values,
 ) -> func_xltypes.XlNumber:
     """Calculates the net present value of an investment by using a discount
     rate and a series of future payments (negative values) and income
@@ -37,10 +52,10 @@ def NPV(
     https://support.office.com/en-us/article/
         npv-function-8672cb67-2576-4d07-b67b-ac28acf2a568
     """
-    if not len(values):
+    cashflow = list(_cash_flows(values))
+    if not cashflow:
         raise xlerrors.ValueExcelError('value1 is required')
 
-    cashflow = [float(value) for value in values]
     rate = float(rate)
 
     if xl.COMPATIBILITY == 'PYTHON':

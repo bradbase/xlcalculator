@@ -12,6 +12,18 @@ from xlcalculator.xlfunctions import (
 
 class FinancialModuleTest(unittest.TestCase):
 
+    def test_cash_flow_range_skips_non_numbers(self):
+        values = func_xltypes.Array([[-100, '0', False, None, 115]])
+        self.assertAlmostEqual(financial.NPV(0.1, values),
+                               -100 / 1.1 + 115 / 1.1 ** 2)
+        self.assertAlmostEqual(financial.IRR(values), 0.15)
+
+    def test_cash_flow_range_keeps_numeric_zero(self):
+        values = func_xltypes.Array([[-100, 0, 115]])
+        self.assertAlmostEqual(financial.NPV(0.1, values),
+                               -100 / 1.1 + 115 / 1.1 ** 3)
+        self.assertAlmostEqual(financial.IRR(values), 1.15 ** 0.5 - 1)
+
     def test_IRR(self):
         self.assertAlmostEqual(
             financial.IRR(
@@ -24,6 +36,10 @@ class FinancialModuleTest(unittest.TestCase):
         self.assertAlmostEqual(
             financial.IRR(func_xltypes.Array([[-100, 39, 59, 55, 20]]), 1),
             0.2809484)
+
+    def test_NPV_coerces_scalar_numeric_text(self):
+        self.assertAlmostEqual(financial.NPV(0.1, -100, '0', 115),
+                               -100 / 1.1 + 115 / 1.1 ** 3)
 
     def test_NPV(self):
         self.assertAlmostEqual(
