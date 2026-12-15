@@ -379,7 +379,11 @@ def YEARFRAC(
     elif basis == 3:  # Actual/365
         return (end_date - start_date).days / 365
     elif basis == 4:  # Eurobond 30/360
-        return yearfrac.yearfrac(start_date, end_date, '30e360')
+        # European 30/360 caps day 31 but leaves February unchanged.
+        days = (360 * (end_date.year - start_date.year)
+                + 30 * (end_date.month - start_date.month)
+                + min(end_date.day, 30) - min(start_date.day, 30))
+        return days / 360
 
     raise xlerrors.ValueExcelError(
         f'basis must be 0, 1, 2, 3 or 4, got {basis}')
