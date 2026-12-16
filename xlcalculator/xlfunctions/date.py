@@ -1,3 +1,4 @@
+import calendar
 import datetime
 import yearfrac
 from dateutil.relativedelta import relativedelta
@@ -373,7 +374,20 @@ def YEARFRAC(
     if basis == 0:  # US 30/360
         return yearfrac.yearfrac(start_date, end_date, '30e360_matu')
     elif basis == 1:  # Actual/actual
-        return yearfrac.yearfrac(start_date, end_date, 'act_afb')
+        if start_date.year == end_date.year:
+            denominator = 366 if calendar.isleap(start_date.year) else 365
+        elif end_date <= start_date + relativedelta(years=1):
+            # A short cross-year interval uses one denominator throughout.
+            includes_leap_day = (
+                calendar.isleap(start_date.year) and start_date.month <= 2
+                or calendar.isleap(end_date.year)
+                and (end_date.month, end_date.day) >= (2, 29)
+            )
+            denominator = 366 if includes_leap_day else 365
+        else:
+            years = range(start_date.year, end_date.year + 1)
+            denominator = 365 + sum(map(calendar.isleap, years)) / len(years)
+        return (end_date - start_date).days / denominator
     elif basis == 2:  # Actual/360
         return (end_date - start_date).days / 360
     elif basis == 3:  # Actual/365

@@ -313,6 +313,15 @@ class DateModuleTest(unittest.TestCase):
             date.YEARFRAC(dt(2012, 1, 1), dt(2012, 7, 30), 1),
             0.57650273)
 
+    def test_actual_actual_cross_year(self):
+        for start, end, expected in [
+            (dt(2023, 3, 15), dt(2024, 3, 15), 1),
+            (dt(2023, 1, 15), dt(2024, 1, 15), 1),
+            (dt(2004, 12, 31), dt(2005, 1, 1), 1 / 365),
+            (dt(2023, 1, 1), dt(2025, 1, 1), 731 / (365 + 1 / 3)),
+        ]:
+            self.assertAlmostEqual(date.YEARFRAC(start, end, 1), expected)
+
     def test_YEARFRAC_yearfrac_basis_2(self):
         self.assertAlmostEqual(
             date.YEARFRAC(dt(2008, 1, 1), dt(2015, 4, 20), 2),
