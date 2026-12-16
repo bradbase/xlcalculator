@@ -340,6 +340,15 @@ class DateModuleTest(unittest.TestCase):
         self.assertAlmostEqual(
             date.YEARFRAC(dt(2024, 1, 1), dt(2025, 1, 1), 4), 1)
 
+    def test_YEARFRAC_eurobond_endpoints(self):
+        for start, end, days in [
+            (dt(2023, 2, 28), dt(2023, 3, 1), 3),
+            (dt(2024, 1, 31), dt(2024, 2, 29), 29),
+            (dt(2024, 2, 29), dt(2024, 3, 31), 31),
+        ]:
+            self.assertAlmostEqual(date.YEARFRAC(start, end, 4), days / 360)
+            self.assertAlmostEqual(date.YEARFRAC(end, start, 4), days / 360)
+
     def test_YEARFRAC_yearfrac_inverted(self):
         self.assertAlmostEqual(
             date.YEARFRAC(dt(2015, 4, 20), dt(2008, 1, 1)),
